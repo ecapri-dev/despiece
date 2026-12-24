@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Despiece</title><style>
+@font-face{font-family:S;src:url(instrument-serif-latin-400-normal.woff2)}@font-face{font-family:S;font-style:italic;src:url(instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:I;font-weight:500;src:url(inter-latin-500-normal.woff2)}@font-face{font-family:I;font-weight:600;src:url(inter-latin-600-normal.woff2)}
+*{box-sizing:border-box;margin:0}body{background:#f3e7e3;overflow:hidden}#e{position:relative;overflow:hidden;background:#f3e7e3}canvas{position:absolute;left:0;top:0}
+#t{position:absolute;left:5.6%;top:50%;transform:translateY(-50%);width:33%;color:#1d2033}#n{font:400 86px/.98 S;letter-spacing:-.02em}#n i{color:#e25c00}#d{font:500 26px/1.42 I;letter-spacing:-.012em;color:#5b5f73;margin-top:22px;text-wrap:pretty}
+#k{position:absolute;left:5.6%;bottom:6.5%;font:600 20px I;letter-spacing:-.01em;color:#8b8791}
+.v #t{left:6%;right:6%;top:6%;transform:none;width:auto}.v #k{left:6%;bottom:3.4%}
+</style></head><body><div id="e"><canvas id="c"></canvas><div id="t"><div id="n"></div><div id="d"></div></div><div id="k"></div></div><script src="capas.js"></script><script>
+// visor.html?dir=../salida&titulo=The *Synchro*&dato=...&firma=...&formato=16x9|1x1|4x5&seg=6
+// draw(t) pinta el cuadro del segundo t: asi se graba sin perder cuadros (graba.mjs). Abierto en el navegador corre solo en loop.
+const q=new URLSearchParams(location.search),g=(k,d)=>q.get(k)??d,[W,H]={'16x9':[1600,900],'1x1':[1080,1080],'4x5':[1080,1350]}[g('formato','16x9')],TOTAL=+g('seg',6),ver=H>=W,$=id=>document.getElementById(id);
+$('e').style.width=W+'px';$('e').style.height=H+'px';$('e').className=ver?'v':'';const DPR=+g('dpr',2),cv=$('c');cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');$('n').innerHTML=esc(g('titulo','')).replace(/\*(.+?)\*/g,'<i>$1</i>');$('d').textContent=g('dato','');$('k').textContent=g('firma','');
+const L=g('titulo','')?(ver?{s:Math.min(W,H*.80),x:(W-Math.min(W,H*.80))/2,y:H*.2}:{s:H*1.06,x:W-H*1.10,y:-H*.03}):{s:Math.min(W,H),x:(W-Math.min(W,H))/2,y:(H-Math.min(W,H))/2};
+const P=(t,a,d)=>Math.max(0,Math.min(1,(t-a)/d)),S=x=>x*x*(3-2*x),mix=(a,b,k)=>a+(b-a)*k;let E,A,B;
+const una=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error(src));i.src=src}),tres=n=>String(n).padStart(3,'0');
+window.draw=t=>{const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);const gr=x.createRadialGradient(cv.width*.62,cv.height*.36,cv.width*.04,cv.width*.6,cv.height*.5,cv.width*.7);gr.addColorStop(0,'#f8efeb');gr.addColorStop(.6,'#f3e7e3');gr.addColorStop(1,'#eaddd9');x.fillStyle=gr;x.fillRect(0,0,cv.width,cv.height);
+x.setTransform(DPR,0,0,DPR,L.x*DPR,L.y*DPR);const inv=g('inv')==='1',ap=E.capas.some(c=>c.aparece);
+if(E.h){const K=L.s/B.mm,f=Math.min(t*60,E.h-1.001),n=Math.floor(f+1e-6),m=f-n,X=L.s/2+(-E.px/2/E.k-B.x)*K,Y=L.s/2+(-E.px/2/E.k-B.y)*K,s=E.capas.find(c=>c.sombra);x.globalAlpha=.62;x.drawImage(s.im[0],L.s/2+((s.x-E.px/2)/E.k-B.x)*K,L.s/2+((s.y-E.px/2)/E.k-B.y)*K,s.w/E.k*K,s.h/E.k*K);x.globalAlpha=1;x.drawImage(E.H[n],X,Y,E.mm*K,E.mm*K);if(m>.02&&E.H[n+1]){x.globalAlpha=m;x.drawImage(E.H[n+1],X,Y,E.mm*K,E.mm*K);x.globalAlpha=1}return}
+const a=.35,p=ap?P(t,a,2.4)*(1-P(t,TOTAL-.7,.5)):inv?P(t,a,1.0)*(1-S(P(t,TOTAL-1.1,.9))):P(t,a,1.15)*(1-S(P(t,TOTAL-1.35,1.1))),k=S(p),v={x:mix(A.x,B.x,k),y:mix(A.y,B.y,k),mm:Math.exp(mix(Math.log(A.mm),Math.log(B.mm),k))};
+CAPAS.dibuja(x,L.s,E,v,p,{sinFondo:1,inv,flota:0,ciclo:E.ciclo&&p>=1?(t-a-1)*8*E.n:-1,giro:0})};
+(async()=>{E=await CAPAS.carga(g('dir','.'));if(E.h){E.H=await Promise.all([...Array(E.h).keys()].map(n=>una(`${g('dir','.')}/h/${tres(n)}.png`)))}
+A=CAPAS.encuadre(E,0,1.16);B=CAPAS.encuadre(E,1,1.08);if(A.mm<B.mm*.62)A.mm=B.mm*.62;await document.fonts.ready;await Promise.all(['400 20px S','italic 400 20px S','500 20px I','600 20px I'].map(f=>document.fonts.load(f)));draw(0);window.READY=true;
+if(!q.has('graba')){const t0=performance.now();(function r(){draw((performance.now()-t0)/1000%TOTAL);requestAnimationFrame(r)})()}})().catch(e=>{document.body.textContent='No pude cargar la escena: '+e.message});
+</script></body></html>
